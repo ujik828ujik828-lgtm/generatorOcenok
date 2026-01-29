@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Генератор оценок</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Liberation Sans", sans-serif;
+            text-align: center;
+            margin: 0;
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 32px 16px;
+            background: radial-gradient(1200px 600px at 20% 10%, rgba(99, 102, 241, 0.35), transparent 60%),
+                        radial-gradient(900px 500px at 80% 30%, rgba(34, 197, 94, 0.25), transparent 60%),
+                        linear-gradient(180deg, #0b1020 0%, #0a0f1e 100%);
+            color: #eaf0ff;
+        }
+
+        .card {
+            width: min(720px, 100%);
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 18px;
+            padding: 28px 22px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
+        }
+
+        h1 {
+            margin: 0 0 10px 0;
+            font-size: 28px;
+            letter-spacing: 0.2px;
+        }
+
+        .sub {
+            margin: 0 0 18px 0;
+            color: rgba(234, 240, 255, 0.78);
+            font-size: 14px;
+        }
+        #gradeDisplay {
+            font-size: 100px;
+            font-weight: bold;
+            margin: 40px;
+            height: 120px;
+            color: #eaf0ff;
+            text-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+        }
+
+        #gradeDisplay.pulse {
+            animation: pulse 420ms ease;
+        }
+
+        #gradeDisplay.same {
+            animation: same 520ms ease;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); filter: brightness(1); }
+            45% { transform: scale(1.06); filter: brightness(1.2); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+
+        @keyframes same {
+            0% { transform: translateX(0) scale(1); filter: brightness(1); }
+            15% { transform: translateX(-6px) scale(1.02); filter: brightness(1.25); }
+            30% { transform: translateX(6px) scale(1.02); }
+            45% { transform: translateX(-4px) scale(1.02); }
+            60% { transform: translateX(4px) scale(1.02); }
+            100% { transform: translateX(0) scale(1); filter: brightness(1); }
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 6px;
+        }
+
+        button {
+            padding: 14px 18px;
+            font-size: 16px;
+            font-weight: 600;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease;
+        }
+
+        button:active { transform: translateY(1px); }
+
+        #generateBtn {
+            background: linear-gradient(180deg, rgba(244, 63, 94, 0.98), rgba(225, 29, 72, 0.98));
+            color: white;
+            border-color: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 12px 30px rgba(225, 29, 72, 0.25);
+        }
+
+        #generateBtn:hover { background: linear-gradient(180deg, rgba(251, 113, 133,    0.98), rgba(244, 63, 94, 0.98)); }
+
+        #settingsBtn {
+            background: rgba(255, 255, 255, 0.08);
+            color: #eaf0ff;
+        }
+
+        #settingsBtn:hover { background: rgba(255, 255, 255, 0.12); }
+
+        .panel {
+            margin-top: 16px;
+            padding: 14px 14px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(10, 15, 30, 0.55);
+            display: none;
+            text-align: left;
+        }
+
+        .panel.open { display: block; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 140px;
+            gap: 10px 12px;
+            align-items: center;
+            margin-top: 10px;
+        }
+
+        .label {
+            color: rgba(234, 240, 255, 0.9);
+            font-size: 14px;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 10px 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.06);
+            color: #eaf0ff;
+            outline: none;
+        }
+
+        input[type="number"]:focus { border-color: rgba(99, 102, 241, 0.55); }
+
+        .panelActions {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        #saveBtn {
+            background: linear-gradient(180deg, rgba(34, 197, 94, 0.98), rgba(22, 163, 74, 0.98));
+            color: #06210f;
+            border-color: rgba(255, 255, 255, 0.10);
+        }
+
+        #saveBtn:hover { background: linear-gradient(180deg, rgba(74, 222, 128, 0.98), rgba(34, 197, 94, 0.98)); }
+
+        #resetBtn {
+            background: rgba(255, 255, 255, 0.08);
+            color: #eaf0ff;
+        }
+
+        #resetBtn:hover { background: rgba(255, 255, 255, 0.12); }
+
+        .hint {
+            margin: 10px 0 0 0;
+            font-size: 12px;
+            color: rgba(234, 240, 255, 0.68);
+        }
+    </style>
+    <script>
+        let hasGeneratedFirst = false;
+        let lastGrade = null;
+
+        const DEFAULT_WEIGHTS = { 2: 20, 3: 25, 4: 30, 5: 25 };
+        let weights = { ...DEFAULT_WEIGHTS };
+
+        function loadWeights() {
+            try {
+                const raw = localStorage.getItem('gradeWeights');
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (![2, 3, 4, 5].every((k) => typeof parsed?.[k] === 'number')) return;
+                weights = { 2: parsed[2], 3: parsed[3], 4: parsed[4], 5: parsed[5] };
+            } catch (_) {
+            }
+        }
+
+        function syncInputsFromWeights() {
+            document.getElementById('w2').value = weights[2];
+            document.getElementById('w3').value = weights[3];
+            document.getElementById('w4').value = weights[4];
+            document.getElementById('w5').value = weights[5];
+        }
+
+        function getWeightsFromInputs() {
+            return {
+                2: Number(document.getElementById('w2').value),
+                3: Number(document.getElementById('w3').value),
+                4: Number(document.getElementById('w4').value),
+                5: Number(document.getElementById('w5').value),
+            };
+        }
+
+        function normalizeTo100(next) {
+            const keys = [2, 3, 4, 5];
+            const values = keys.map((k) => Math.max(0, Number(next[k]) || 0));
+            const total = values.reduce((a, b) => a + b, 0);
+            if (total <= 0) return { 2: 25, 3: 25, 4: 25, 5: 25 };
+
+            const raw = values.map((v) => (v / total) * 100);
+            const floors = raw.map((v) => Math.floor(v));
+            let remainder = 100 - floors.reduce((a, b) => a + b, 0);
+
+            const order = raw
+                .map((v, i) => ({ i, frac: v - Math.floor(v) }))
+                .sort((a, b) => b.frac - a.frac)
+                .map((x) => x.i);
+
+            const normalized = [...floors];
+            for (let j = 0; j < order.length && remainder > 0; j += 1) {
+                normalized[order[j]] += 1;
+                remainder -= 1;
+            }
+
+            return {
+                2: normalized[0],
+                3: normalized[1],
+                4: normalized[2],
+                5: normalized[3],
+            };
+        }
+
+        function updateSumDisplay() {
+            const next = getWeightsFromInputs();
+            const sum = [next[2], next[3], next[4], next[5]].reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0);
+            const el = document.getElementById('sumDisplay');
+            if (!el) return;
+            el.textContent = String(Math.round(sum));
+        }
+
+        function weightedRandomGrade() {
+            const entries = [2, 3, 4, 5].map((g) => [g, Math.max(0, Number(weights[g]) || 0)]);
+            const total = entries.reduce((s, [, w]) => s + w, 0);
+            if (total <= 0) {
+                return [2, 3, 4, 5][Math.floor(Math.random() * 4)];
+            }
+            let r = Math.random() * total;
+            for (const [g, w] of entries) {
+                r -= w;
+                if (r <= 0) return g;
+            }
+            return 5;
+        }
+
+        function generateGrade() {
+            const display = document.getElementById('gradeDisplay');
+            const prev = lastGrade;
+            if (!hasGeneratedFirst) {
+                const grade = 5;
+                display.textContent = String(grade);
+                display.style.color = '#34d399';
+                hasGeneratedFirst = true;
+                lastGrade = grade;
+            } else {
+                const randomGrade = weightedRandomGrade();
+                display.textContent = randomGrade;
+                display.style.color = (randomGrade >= 4) ? '#34d399' : (randomGrade == 3 ? '#fbbf24' : '#fb7185');
+                lastGrade = randomGrade;
+            }
+
+            display.classList.remove('pulse', 'same');
+            void display.offsetWidth;
+            display.classList.add((prev !== null && lastGrade === prev) ? 'same' : 'pulse');
+        }
+
+        function toggleSettings() {
+            const panel = document.getElementById('settingsPanel');
+            panel.classList.toggle('open');
+        }
+
+        function saveSettings() {
+            const next = getWeightsFromInputs();
+            const vals = [next[2], next[3], next[4], next[5]];
+            if (vals.some((v) => !Number.isFinite(v) || v < 0)) {
+                alert('Вероятности должны быть числами (0 и больше).');
+                return;
+            }
+            const sum = vals.reduce((a, b) => a + b, 0);
+            if (sum <= 0) {
+                alert('Сумма вероятностей должна быть больше 0.');
+                return;
+            }
+            weights = normalizeTo100(next);
+            syncInputsFromWeights();
+            try {
+                localStorage.setItem('gradeWeights', JSON.stringify(weights));
+            } catch (_) {
+            }
+            toggleSettings();
+        }
+
+        function resetSettings() {
+            weights = { ...DEFAULT_WEIGHTS };
+            syncInputsFromWeights();
+            updateSumDisplay();
+            try {
+                localStorage.setItem('gradeWeights', JSON.stringify(weights));
+            } catch (_) {
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadWeights();
+            syncInputsFromWeights();
+            updateSumDisplay();
+
+            ['w2', 'w3', 'w4', 'w5'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.addEventListener('input', updateSumDisplay);
+            });
+        });
+    </script>
+</head>
+<body>
+    <div class="card">
+        <h1>Генератор оценок</h1>
+        <p class="sub">Генерирует только 2–5.</p>
+        <div id="gradeDisplay">?</div>
+
+        <div class="actions">
+            <button id="generateBtn" onclick="generateGrade()">Сгенерировать</button>
+            <button id="settingsBtn" onclick="toggleSettings()">Редактировать вероятности</button>
+        </div>
+
+        <div id="settingsPanel" class="panel">
+            <div class="grid">
+                <div class="label">Оценка 2 (%)</div>
+                <input id="w2" type="number" min="0" step="1" />
+
+                <div class="label">Оценка 3 (%)</div>
+                <input id="w3" type="number" min="0" step="1" />
+
+                <div class="label">Оценка 4 (%)</div>
+                <input id="w4" type="number" min="0" step="1" />
+
+                <div class="label">Оценка 5 (%)</div>
+                <input id="w5" type="number" min="0" step="1" />
+            </div>
+            <div class="panelActions">
+                <button id="saveBtn" onclick="saveSettings()">Сохранить</button>
+                <button id="resetBtn" onclick="resetSettings()">Сбросить</button>
+            </div>
+            <p class="hint">Сумма: <span id="sumDisplay">0</span>% (при сохранении автоматически приводится к 100%).</p>
+        </div>
+    </div>
+</body>
+</html>
